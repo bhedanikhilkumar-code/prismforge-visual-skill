@@ -13,7 +13,7 @@ Turn a topic, process or tricky idea into a vivid, high-contrast 3D visual—wit
 
 ## Use the skill with any agent
 
-1. Download `prismforge-skill-v1.0.0.zip` from the [latest skill ZIP](https://github.com/bhedanikhilkumar-code/prismforge-visual-skill/releases/latest/download/prismforge-skill-v1.0.0.zip) and unzip it. It contains a `prismforge/SKILL.md` folder.
+1. Download `prismforge-skill-v1.0.1.zip` from the [latest skill ZIP](https://github.com/bhedanikhilkumar-code/prismforge-visual-skill/releases/latest/download/prismforge-skill-v1.0.1.zip) and unzip it. It contains a `prismforge/SKILL.md` folder.
 2. Install that `prismforge` folder in your agent's skills directory. If your agent has no standard skill folder, attach or open `SKILL.md` as project instructions and ask the agent to follow it.
 3. Give your agent a topic, the key facts to show, who the image is for, and the format. For example:
 

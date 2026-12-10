@@ -10,3 +10,6 @@ generated/
 !.env.example
 .DS_Store
 /prismforge-skill-*.zip
+*.egg-info/
+build/
+dist/
