@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.mypy_cache/
+.ruff_cache/
+generated/
+.env
+.env.*
+!.env.example
+.DS_Store
+/prismforge-skill-*.zip

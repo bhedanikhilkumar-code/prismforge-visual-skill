@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prismforge-mcp"
+version = "1.0.0"
+description = "Local MCP tools for vivid, accurate, colour-coded visual prompts and optional image rendering."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "mcp>=1.9,<2",
+  "httpx>=0.27,<1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<9"]
+
+[project.scripts]
+prismforge-mcp = "prismforge_mcp.server:main"
+
+[tool.setuptools.packages.find]
+include = ["prismforge_mcp*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

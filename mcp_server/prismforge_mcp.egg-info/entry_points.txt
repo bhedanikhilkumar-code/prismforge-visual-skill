@@ -1,0 +1,2 @@
+[console_scripts]
+prismforge-mcp = prismforge_mcp.server:main

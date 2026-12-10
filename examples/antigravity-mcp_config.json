@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "prismforge": {
+      "command": "uv",
+      "args": ["--directory", "/ABSOLUTE/PATH/prismforge-visual-skill/mcp_server", "run", "prismforge-mcp"]
+    }
+  }
+}
