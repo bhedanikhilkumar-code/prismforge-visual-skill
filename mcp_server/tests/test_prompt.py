@@ -66,3 +66,25 @@ def test_animation_rejects_bad_inputs():
         compose_animation_prompt("Topic", [str(i) for i in range(9)])
     with pytest.raises(ValueError, match="8 to 30"):
         compose_animation_prompt("Topic", [], duration_s=5)
+
+
+def test_animation_plan_forbids_ken_burns_only():
+    anim = compose_animation_prompt("Wind turbine", ["Wind turns rotor"], duration_s=16)
+    assert "Ken-Burns zoom-only" in anim
+    assert "animate_visual" in anim
+    assert "never video alone" in anim
+
+
+def test_validate_scenes_rejects_bad_bbox():
+    from prismforge_mcp.animate import validate_scenes
+    with pytest.raises(ValueError):
+        validate_scenes([{"caption": "x", "bbox": [0, 0, 0, 100]}])
+    with pytest.raises(ValueError):
+        validate_scenes([{"caption": "", "bbox": [0, 0, 100, 100]}])
+
+
+def test_wind_turbine_defaults_cover_flow():
+    from prismforge_mcp.animate import WIND_TURBINE_SCENES, validate_scenes
+    validate_scenes(WIND_TURBINE_SCENES)
+    motions = [s["motion"] for s in WIND_TURBINE_SCENES]
+    assert "rotor_spin" in motions and "electricity" in motions and "wind" in motions

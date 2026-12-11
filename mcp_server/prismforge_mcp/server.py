@@ -112,7 +112,7 @@ def compose_animation_prompt(
         sections.append("One-by-one caption sequence (in order):\n" + "\n".join(f"{i+1}. {x}" for i, x in enumerate(points)))
     if labels:
         sections.append("Labels to light up in order:\n" + "\n".join(f"- {x}" for x in labels))
-    sections.append("Use the agent's image-to-video tool with this plan; if unavailable, apply the same plan as Ken Burns push-in + animated highlight boxes + timed captions over the approved still. Exclude: auto-play without user consent, invented mechanisms, wrong arrow direction, wall-of-text, watermarks.")
+    sections.append("MANDATORY renderer: use MCP animate_visual with scenes (caption + bbox + motion) so object motion is real: rotor_spin / wind / electricity / pulse + spotlight + bottom-third captions. Never deliver Ken-Burns zoom-only, never static captions over a zoomed still. Demo must always show the approved still image together with the animation (never video alone). Exclude: auto-play without user consent, invented mechanisms, wrong arrow direction, wall-of-text, watermarks.")
     return "\n\n".join(sections)
 
 def safe_output_path(filename: str, output_dir: str, extension: str) -> Path:
@@ -207,6 +207,27 @@ def compose_animation_prompt_tool(
 ) -> str:
     """Build the opt-in image→explainer-video plan: object motion + one-by-one text highlights."""
     return compose_animation_prompt(topic, key_points, audience, language, aspect_ratio, duration_s, exact_labels)
+
+
+@mcp.tool()
+def animate_visual(
+    image_path: str,
+    output_path: str,
+    scenes_json: str,
+    per_scene_s: float = 3.6,
+) -> str:
+    """Render an approved still into an explainer video with real object motion.
+
+    scenes_json is a JSON list of 1-8 objects: caption, bbox [x0,y0,x1,y1] in 0-1000 coords,
+    motion (rotor_spin|wind|electricity|pulse), optional hub [x,y] for rotor_spin.
+    Needs ffmpeg + Pillow. Use this instead of Ken-Burns zoom-only.
+    """
+    import json as _json
+    from prismforge_mcp.animate import render_animation, validate_scenes
+    scenes = _json.loads(scenes_json)
+    validate_scenes(scenes)
+    out = render_animation(image_path, output_path, scenes, per_scene_s=per_scene_s)
+    return str(out)
 
 
 @mcp.tool()

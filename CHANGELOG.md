@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 — 2026-12-11
+
+- Fix animation: real object-motion renderer (`animate_visual`) with rotor_spin/wind/electricity/pulse, spotlight dim + pulsing ring, bottom-third captions. Ken-Burns/zoom-only forbidden.
+- Demo rule locked: always deliver approved still image full quality together with the animation, never video alone.
+- SKILL.md and MCP `compose_animation_prompt` updated to mandate the renderer.
+
 ## 1.0.3 — 2026-12-11
 
 - README gallery: 6 real renders at the start (Ruby Laser, Optical Fibre, H2 Fuel Cell, Lead-Acid Battery, Melt Spinning, Wind Turbine).
