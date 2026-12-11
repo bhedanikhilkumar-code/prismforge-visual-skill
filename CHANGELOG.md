@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 — 2026-12-11
+
+- README gallery: 6 real renders at the start (Ruby Laser, Optical Fibre, H2 Fuel Cell, Lead-Acid Battery, Melt Spinning, Wind Turbine).
+- Opt-in animation: image → explainer video plan (object motion + one-by-one text highlights) in SKILL.md and MCP `compose_animation_prompt`.
+
 ## 1.0.2 — 2026-12-11
 
 - Realism guardrail: photo-real materials, no cartoon/clay/AI look; electricity/output must be drawn as neat physical lines to a believable endpoint, no blob-cable/sparkles.

@@ -1,6 +1,6 @@
 import pytest
 
-from prismforge_mcp.server import compose_prompt, safe_output_path
+from prismforge_mcp.server import compose_animation_prompt, compose_prompt, safe_output_path
 
 
 def test_prompt_includes_topic_facts_palette_and_exact_labels():
@@ -43,3 +43,26 @@ def test_output_path_uses_generated_name_for_empty_filename(tmp_path):
     assert path.parent == tmp_path.resolve()
     assert path.suffix == ".webp"
     assert path.name.startswith("prismforge-")
+
+
+def test_animation_includes_order_and_motion():
+    anim = compose_animation_prompt(
+        "Wind turbine to grid",
+        ["Wind turns rotor blades", "Gearbox speeds up shaft", "Generator makes electricity", "Power lines carry it to houses"],
+        duration_s=16,
+        exact_labels=["Rotor Blades", "Gearbox", "Generator"],
+    )
+    assert "Wind turbine to grid" in anim
+    assert "ONE BY ONE" in anim
+    assert "Wind turns rotor blades" in anim
+    assert "Rotor Blades" in anim
+    assert "16s" in anim
+
+
+def test_animation_rejects_bad_inputs():
+    with pytest.raises(ValueError, match="topic"):
+        compose_animation_prompt("  ", [])
+    with pytest.raises(ValueError, match="8 key points"):
+        compose_animation_prompt("Topic", [str(i) for i in range(9)])
+    with pytest.raises(ValueError, match="8 to 30"):
+        compose_animation_prompt("Topic", [], duration_s=5)

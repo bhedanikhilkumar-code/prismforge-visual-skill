@@ -72,6 +72,49 @@ def compose_prompt(
     return "\n\n".join(sections)
 
 
+def compose_animation_prompt(
+    topic: str,
+    key_points: list[str],
+    audience: str = "general audience",
+    language: str = "English",
+    aspect_ratio: Aspect = "16:9",
+    duration_s: int = 16,
+    exact_labels: list[str] | None = None,
+) -> str:
+    """Pure animation-plan builder: object motion + one-by-one text reveal. Testable without MCP/network."""
+    topic = topic.strip()
+    if not topic:
+        raise ValueError("topic must not be empty")
+    if len(topic) > 300:
+        raise ValueError("topic must be 300 characters or fewer")
+    if len(key_points) > 8:
+        raise ValueError("provide at most 8 key points")
+    if len(exact_labels or []) > 12:
+        raise ValueError("too many labels")
+    if duration_s < 8 or duration_s > 30:
+        raise ValueError("duration must be 8 to 30 seconds")
+    points = [p.strip() for p in key_points if p.strip()]
+    labels = [p.strip() for p in (exact_labels or []) if p.strip()]
+    if any(len(x) > 300 for x in points):
+        raise ValueError("each key point must be 300 characters or fewer")
+    if any(len(x) > 80 for x in labels):
+        raise ValueError("each exact label must be 80 characters or fewer")
+    total = duration_s
+    per = max(2.5, round(total / max(1, len(points) or 1), 1)) if points else round(total / 4, 1)
+    sections = [
+        f"Animate the approved PrismForge still about: {topic}. Output: {aspect_ratio}, ~{duration_s}s explainer video.",
+        f"Viewer: {audience}. Caption language: {language}. Keep the still image's colour key, labels and technical truth exactly.",
+        "Motion: one restrained cinematic move (slow push-in / gentle orbit) + physics-true part motion (rotor spin, flow-arrow animation, active-part pulse). No cartoon jiggle, no sparkles, no new parts.",
+        "Explanation: highlight points appear ONE BY ONE, bottom-third captions, each ~2.5-3.5s, each point lighting its labelled part exactly when its line appears. Order must follow real flow: input -> mechanism -> conversion -> output endpoint.",
+        f"Shot budget: {per}s per point. End on the output endpoint with title card held 1.5s.",
+    ]
+    if points:
+        sections.append("One-by-one caption sequence (in order):\n" + "\n".join(f"{i+1}. {x}" for i, x in enumerate(points)))
+    if labels:
+        sections.append("Labels to light up in order:\n" + "\n".join(f"- {x}" for x in labels))
+    sections.append("Use the agent's image-to-video tool with this plan; if unavailable, apply the same plan as Ken Burns push-in + animated highlight boxes + timed captions over the approved still. Exclude: auto-play without user consent, invented mechanisms, wrong arrow direction, wall-of-text, watermarks.")
+    return "\n\n".join(sections)
+
 def safe_output_path(filename: str, output_dir: str, extension: str) -> Path:
     """Return a path contained under output_dir with a filename safe to write."""
     suffix = extension if extension in {".png", ".jpg", ".webp"} else ".png"
@@ -150,6 +193,20 @@ def compose_visual_prompt(
     """Compose a vivid, colour-coded 3D image prompt from a topic and verified facts."""
     return compose_prompt(topic, key_points, audience, format, color_mapping, language,
                           aspect_ratio, exact_labels, source_facts)
+
+
+@mcp.tool()
+def compose_animation_prompt_tool(
+    topic: str,
+    key_points: list[str],
+    audience: str = "general audience",
+    language: str = "English",
+    aspect_ratio: Aspect = "16:9",
+    duration_s: int = 16,
+    exact_labels: list[str] | None = None,
+) -> str:
+    """Build the opt-in image→explainer-video plan: object motion + one-by-one text highlights."""
+    return compose_animation_prompt(topic, key_points, audience, language, aspect_ratio, duration_s, exact_labels)
 
 
 @mcp.tool()

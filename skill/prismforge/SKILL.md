@@ -54,6 +54,17 @@ Build a self-contained prompt that specifies:
 
 Use the MCP tool `compose_visual_prompt` to format a prompt if connected. Use `render_visual` only when the user or agent has configured the optional image service; otherwise use the agent's available image-generation tool. Never claim an image was generated unless a render actually returned.
 
+## From still image to explainer video (opt-in)
+
+Do NOT auto-animate. Finish the still image first, show it, and only animate after the user says yes (e.g. "is image ko video me convert karo").
+
+When confirmed, turn the still into a short explainer video:
+1. **Object motion:** one restrained camera move + part motion that matches the physics — slow push-in, gentle orbit/tilt, rotating rotor/blades, pulsing glow only on the active part, animated flow arrows (wind, electron, heat, data), cutaway cross-section reveal. No spin, bounce or cartoon jiggle.
+2. **One-by-one explanation:** text highlights appear in sequence, 3–5 short points, ~2.5–3.5 s each, bottom-third caption style. Each point lights up its labelled part (ring/underline) exactly when its line appears. Keep the colour key from the still image.
+3. **Pacing:** 12–20 s total, 16:9 for YouTube/Reels or 9:16 for Shorts. End on the output/endpoint (e.g. houses lit / grid connected) with the title card. No watermark, no extra text, no stock sparkles.
+4. **Tooling:** if the agent has image-to-video, use `compose_animation_prompt` (MCP) to build the shot list + motion prompt, then render with the agent's video tool. If only still-image animation is available, build it deterministically: Ken Burns push-in + animated highlight boxes + timed captions over the approved still — same shot list, no new science.
+5. **QA gate:** check object motion does not invent parts, text order matches physics flow (input → conversion → output), labels stay legible during motion. Fix and regenerate on failure.
+
 ## Finish
 
 Inspect the generated image for legibility, correct parts, relationships, colours and labels. Check two realism gates before delivering: (1) does it look like industrial photography / a real machine, not a cartoon or glossy AI sticker? (2) is every output/delivery path a clean physical line to a believable endpoint — no blob-cable, no sparkles? If either gate fails, revise the prompt with the exclusion and regenerate. Deliver the image in the requested format with a short title or caption; state uncertainty only when it affects use. Do not promise viral reach, exact 3D reconstruction or perfect text rendering.

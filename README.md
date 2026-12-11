@@ -4,16 +4,36 @@ Turn a topic, process or tricky idea into a vivid, high-contrast 3D visual—wit
 
 > Built to make complex ideas easier to see—not to promise that a generated image is factually correct. Check technical diagrams and labels before using them.
 
+## See the level — made with PrismForge
+
+These are real outputs from this skill. High colour grade, clean colour coding, main-point highlights, photo-real materials — any topic, any logic.
+
+| | |
+|---|---|
+| <img src="assets/examples/Ruby_Laser_3D.webp" alt="Ruby Laser — 3D cutaway" width="420"/> | <img src="assets/examples/Optical_Fibre_3D.webp" alt="Optical Fibre — total internal reflection" width="420"/> |
+| **Ruby Laser** — energy levels + stimulated emission | **Optical Fibre** — light trapped in the core |
+| <img src="assets/examples/H2_Fuel_Cell_3D.webp" alt="H2 Fuel Cell" width="420"/> | <img src="assets/examples/Lead_Acid_Battery_3D.webp" alt="Lead Acid Battery" width="420"/> |
+| **H₂ Fuel Cell** — anode vs cathode flow | **Lead-Acid Battery** — plates + electrolyte |
+| <img src="assets/examples/Melt_Spinning_3D.webp" alt="Melt Spinning" width="420"/> | <img src="assets/examples/Wind_Turbine_3D.webp" alt="Wind Turbine — electricity to grid" width="420"/> |
+| **Melt Spinning** — process sequence | **Wind Turbine** — electricity output to grid |
+
+Every image follows the same rules: one focal subject, colour = meaning, output drawn as neat physical infrastructure (no blob-cable, no sparkles), and photo-real materials — never cartoon / AI-plastic look.
+
+### From image to explainer video (opt-in animation)
+
+After an image is approved, the agent can turn it into a short explainer video **only when you say yes**: the object gently moves (slow push-in, part highlight pulse, flow arrows animate), and the explanation text appears one point at a time — like a Professor Of How explainer. Ask for it explicitly, e.g. *"is image ko video me convert karo"*, and the agent uses the animation plan from the skill / `compose_animation_prompt`.
+
+
 ## What you get
 
 - A portable `SKILL.md` that guides agents to plan a strong visual, map colours to meaning and protect technical accuracy.
-- An optional local MCP server with `compose_visual_prompt` and `render_visual` tools.
+- An optional local MCP server with `compose_visual_prompt`, `compose_animation_prompt` (image → explainer video plan) and `render_visual` tools.
 - A ready-to-upload ZIP of the skill in GitHub Releases.
 - No image-provider account or API key is needed to use the skill with an image tool already available in your agent.
 
 ## Use the skill with any agent
 
-1. Download `prismforge-skill-v1.0.2.zip` from the [latest skill ZIP](https://github.com/bhedanikhilkumar-code/prismforge-visual-skill/releases/latest/download/prismforge-skill-v1.0.2.zip) and unzip it. It contains a `prismforge/SKILL.md` folder.
+1. Download `prismforge-skill-v1.0.3.zip` from the [latest skill ZIP](https://github.com/bhedanikhilkumar-code/prismforge-visual-skill/releases/latest/download/prismforge-skill-v1.0.3.zip) and unzip it. It contains a `prismforge/SKILL.md` folder.
 2. Install that `prismforge` folder in your agent's skills directory. If your agent has no standard skill folder, attach or open `SKILL.md` as project instructions and ask the agent to follow it.
 3. Give your agent a topic, the key facts to show, who the image is for, and the format. For example:
 
@@ -119,6 +139,7 @@ Keep the API key in your operating system's secret/environment settings. Do not 
 2. Have it call `compose_visual_prompt` with the topic, key points, audience and desired format.
 3. Render with the agent's image tool, or call `render_visual` if the optional API is configured.
 4. Inspect the result. Correct equations, arrows, labels and colour meanings before sharing or studying from it.
+5. (Optional, only on your go-ahead) Ask for animation: call `compose_animation_prompt` and render a short explainer video — animated object motion + one-by-one text highlights.
 
 ## Project layout
 
