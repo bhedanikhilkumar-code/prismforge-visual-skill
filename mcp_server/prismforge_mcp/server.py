@@ -19,6 +19,55 @@ _SIZE = {"square": "1024x1024", "landscape": "1536x1024", "portrait": "1024x1536
          "16:9": "1536x1024", "9:16": "1024x1536"}
 _MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
+# v1.0.9: realistic + logical images. Shared rule text so MCP prompts enforce the
+# same gates as SKILL.md.
+NO_BAKED_IN_TEXT_RULE = (
+    "NO text in the image: no words, no letters, no labels, no signs anywhere in the "
+    "render. Image models garble words (e.g. 'Photovoltic' for 'Photovoltaic'). "
+    "Leave clean empty space where overlay labels will be added AFTER rendering; "
+    "overlay labels are typeset post-render with verified spelling (Pillow/SVG)."
+)
+LOGIC_CHAIN_RULE = (
+    "Logic chain (write it first, render exactly this order): one left-to-right causal "
+    "chain energy/material source -> conversion -> storage/transport -> output/endpoint. "
+    "Every element sits on a plausible support/surface (mount, pad, wall) and energy/current "
+    "follows ONE continuous path from source to endpoint. No floating objects, no invented "
+    "cross-section stacks; internal steps shown as a single clean cut plane on the whole object."
+)
+BLENDER_PHOTOREAL_RULE = (
+    "Blender-photoreal finish: real PBR materials named by type (tempered glass, anodised "
+    "aluminium, silicon cells, brushed steel, copper, concrete), soft daylight/sky HDRI "
+    "lighting with natural shadows, muted realistic background (real sky, ground, foliage). "
+    "NOT glossy plastic toy render, NOT cartoon, NOT clay, NO glowing blobs, NO sparkles, "
+    "NO fantasy glow."
+)
+QA_CHECKLIST_RULE = (
+    "Render QA checklist (all must pass): (1) spelling — zero model-drawn words, overlay "
+    "labels spell-checked; (2) logic — render follows the causal chain, one continuous path, "
+    "everything supported; (3) realism — named PBR materials, daylight/sky light, muted "
+    "natural background, no plastic toy look; (4) output paths are clean physical lines to a "
+    "believable endpoint. Regenerate-once rule: on any failure, tighten the prompt and "
+    "regenerate exactly once; never loop and never deliver a failed render as passing."
+)
+
+
+def build_logic_chain(steps: list[str]) -> str:
+    """Return the mandatory one-line causal chain for a visual (v1.0.9)."""
+    cleaned = [str(x).strip() for x in steps if str(x).strip()]
+    if not cleaned:
+        raise ValueError("logic chain needs at least one step")
+    return " -> ".join(cleaned)
+
+
+def qa_checklist() -> list[str]:
+    """The four render QA gates every image must pass (v1.0.9)."""
+    return [
+        "spelling: zero model-drawn words; overlay labels spell-checked",
+        "logic: causal chain order, one continuous path, every object supported",
+        "realism: named PBR materials, daylight/sky light, muted natural background",
+        "output paths: clean physical lines to a believable endpoint",
+    ]
+
 
 def compose_prompt(
     topic: str,
@@ -54,7 +103,9 @@ def compose_prompt(
         f"Create a {format.strip()} about: {topic}.",
         f"Viewer: {audience.strip() or 'general audience'}. Output language: {language.strip() or 'English'}.",
         f"Canvas: {aspect_ratio}. Make one clear focal subject, a useful camera angle, generous negative space, and a readable visual hierarchy.",
-        "Visual direction: photorealistic cinematic 3D cutaway with rich cinematic colour grading (teal-orange grade), believable industrial materials (brushed metal, copper, glass, painted steel), physically plausible lighting and shadows, crisp focal detail. Beautiful but real-world — never cartoon, never clay-render, never glossy AI-plastic.",
+        "Visual direction: photorealistic cinematic 3D cutaway with rich cinematic colour grading (teal-orange grade), crisp focal detail. Beautiful but real-world.",
+        BLENDER_PHOTOREAL_RULE,
+        LOGIC_CHAIN_RULE,
         "Output/delivery rule: any energy, electricity, material or data output must be drawn as a neat physical line/path to a believable endpoint (thin overhead power lines on poles to houses, pipes, ducts). NEVER a messy glowing green cable blob, sparkles, lightning or glitter shower. Spell out the exact physical form in the prompt.",
         f"Colour coding: {color_mapping.strip() or 'Use a small, consistent high-contrast palette.'}",
         "Factual accuracy comes first. Show only the supplied facts and relationships. Keep component placement, sequence, labels, equations, units and arrow directions faithful. Do not invent facts or add decorative scientific symbols.",
@@ -64,10 +115,11 @@ def compose_prompt(
     if points:
         sections.append("Essential visual points:\n" + "\n".join(f"- {x}" for x in points))
     if labels:
-        sections.append("Use only these short, exact labels (spell them exactly; add no other text):\n" + "\n".join(f"- {x}" for x in labels))
+        sections.append("Overlay labels to add AFTER rendering (do NOT draw these words in the image; leave clean space for them; spelling below is verified and must be typeset exactly):\n" + "\n".join(f"- {x}" for x in labels) + "\n" + NO_BAKED_IN_TEXT_RULE)
     else:
-        sections.append("Use minimal text. If exact small labels cannot be rendered reliably, leave clean empty callout panels for accurate labels to be added afterward.")
-    sections.append("Exclude: cartoon sticker look, clay render, glossy AI plastic, misspelled/gibberish text, watermarks, logos, unrelated objects, crowded panels, ambiguous arrows, inaccurate mechanisms, low contrast, excessive glow, messy glowing cable blobs, sparkles, lightning effects, or tiny unreadable type.")
+        sections.append("No labels baked into the image. " + NO_BAKED_IN_TEXT_RULE)
+    sections.append(QA_CHECKLIST_RULE)
+    sections.append("Exclude: cartoon sticker look, clay render, glossy AI plastic, any baked-in text or misspelled/gibberish words, watermarks, logos, unrelated objects, floating unsupported objects, invented cross-section stacks, crowded panels, ambiguous arrows, inaccurate mechanisms, low contrast, excessive glow, messy glowing cable blobs, sparkles, lightning effects, fantasy glow, or tiny unreadable type.")
     return "\n\n".join(sections)
 
 
@@ -158,7 +210,10 @@ def compose_visual_prompt(
 
 @mcp.tool()
 async def render_visual(prompt: str, aspect_ratio: Aspect = "16:9", filename: str = "") -> Image:
-    """Render one image through the configured OpenAI-compatible image endpoint and return it."""
+    """Render one image through the configured OpenAI-compatible image endpoint and return it.
+
+    v1.0.9: prompts should follow NO_BAKED_IN_TEXT_RULE + LOGIC_CHAIN_RULE; the caller
+    must run QA_CHECKLIST_RULE on the result and regenerate once on failure."""
     if not prompt.strip():
         raise ValueError("prompt must not be empty")
     if len(prompt) > 12000:

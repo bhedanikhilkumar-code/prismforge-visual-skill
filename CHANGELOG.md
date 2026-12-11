@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.9 — 2026-12-12
+
+- Realistic + logical images fix: prompts now require a written left-to-right causal logic chain (source -> conversion -> storage/transport -> endpoint) with real PBR materials/supports and one continuous path; Blender-photoreal finish (tempered glass, anodised aluminium, silicon cells, daylight/sky HDRI, muted natural background).
+- Baked-in image text is forbidden: image models garble words (e.g. "Photovoltic"), so no words/letters/labels are rendered in-image; labels are added afterwards as verified post-render overlays.
+- Render QA checklist added (spelling, logic, realism, output paths) with a regenerate-once rule; MCP prompt builder and helpers (`build_logic_chain`, `qa_checklist`) enforce the same gates.
+
 ## 1.0.8 — 2026-12-12
 
 - Removed the image-to-video / explainer-video function completely: `animate_visual`, `compose_animation_prompt` and the `prismforge_mcp/animate.py` renderer (zoom/camera, motion overlays, caption-sync, 3D sway/parallax, highlight ring) are gone, along with their tests. The MCP server now exposes photo tools only (`compose_visual_prompt`, `render_visual`).
