@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8 — 2026-12-12
+
+- Removed the image-to-video / explainer-video function completely: `animate_visual`, `compose_animation_prompt` and the `prismforge_mcp/animate.py` renderer (zoom/camera, motion overlays, caption-sync, 3D sway/parallax, highlight ring) are gone, along with their tests. The MCP server now exposes photo tools only (`compose_visual_prompt`, `render_visual`).
+- SKILL.md and README no longer describe video generation; PrismForge is photo-only from v1.0.8. The 6-image gallery, realism rules and photo workflow are unchanged.
+
 ## 1.0.7 — 2026-12-12
 
 - Rotation removed everywhere: the still image never turns/tilts/warps/blurs. `rotor_spin` motion is rejected; Rotor Blades now use a glow sweep + hub sway (translation only).

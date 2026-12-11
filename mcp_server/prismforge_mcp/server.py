@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
 import os
 import re
 import uuid
@@ -72,48 +71,6 @@ def compose_prompt(
     return "\n\n".join(sections)
 
 
-def compose_animation_prompt(
-    topic: str,
-    key_points: list[str],
-    audience: str = "general audience",
-    language: str = "English",
-    aspect_ratio: Aspect = "16:9",
-    duration_s: int = 16,
-    exact_labels: list[str] | None = None,
-) -> str:
-    """Pure animation-plan builder: object motion + one-by-one text reveal. Testable without MCP/network."""
-    topic = topic.strip()
-    if not topic:
-        raise ValueError("topic must not be empty")
-    if len(topic) > 300:
-        raise ValueError("topic must be 300 characters or fewer")
-    if len(key_points) > 8:
-        raise ValueError("provide at most 8 key points")
-    if len(exact_labels or []) > 12:
-        raise ValueError("too many labels")
-    if duration_s < 8 or duration_s > 30:
-        raise ValueError("duration must be 8 to 30 seconds")
-    points = [p.strip() for p in key_points if p.strip()]
-    labels = [p.strip() for p in (exact_labels or []) if p.strip()]
-    if any(len(x) > 300 for x in points):
-        raise ValueError("each key point must be 300 characters or fewer")
-    if any(len(x) > 80 for x in labels):
-        raise ValueError("each exact label must be 80 characters or fewer")
-    total = duration_s
-    per = max(2.5, round(total / max(1, len(points) or 1), 1)) if points else round(total / 4, 1)
-    sections = [
-        f"Animate the approved PrismForge still about: {topic}. Output: {aspect_ratio}, ~{duration_s}s explainer video.",
-        f"Viewer: {audience}. Caption language: {language}. Keep the still image's colour key, labels and technical truth exactly.",
-        "3D viewing (NO rotation): slow push-in onto the exact part being explained + gentle side sway (few px) + depth-layer overlays travelling at a different speed (wind arrows, power dots, glow sweep). The still image itself never turns, tilts, warps or blurs. Zoom lands so the target is fully visible, centred and clear of the caption bar.",
-        "Explanation: exactly ONE caption at a time (ONE BY ONE). The text on screen names the exact part in view and nothing else; the next text appears only when its own scene starts. Each caption starts with its exact label. Order must follow real flow: input -> mechanism -> conversion -> output endpoint.",
-        f"Shot budget: {per}s per point. End on the output endpoint with title card held 1.5s.",
-    ]
-    if points:
-        sections.append("One-by-one caption sequence (in order):\n" + "\n".join(f"{i+1}. {x}" for i, x in enumerate(points)))
-    if labels:
-        sections.append("Labels to light up in order:\n" + "\n".join(f"- {x}" for x in labels))
-    sections.append("MANDATORY renderer: use MCP animate_visual with scenes (label + caption + bbox + motion) so motion is real: hub_glow / wind / electricity / pulse + 3D push-in viewing + spotlight + bottom-third captions. ROTATION IS FORBIDDEN: no turning/tilting/warping/blurring the still. Never deliver Ken-Burns zoom-only, never static captions over a zoomed still. Zoom target fully visible; caption names exactly the zoomed part. Demo must always show the approved still image together with the animation (never video alone). Exclude: auto-play without user consent, invented mechanisms, wrong arrow direction, wall-of-text, watermarks.")
-    return "\n\n".join(sections)
 
 def safe_output_path(filename: str, output_dir: str, extension: str) -> Path:
     """Return a path contained under output_dir with a filename safe to write."""
@@ -195,39 +152,8 @@ def compose_visual_prompt(
                           aspect_ratio, exact_labels, source_facts)
 
 
-@mcp.tool()
-def compose_animation_prompt_tool(
-    topic: str,
-    key_points: list[str],
-    audience: str = "general audience",
-    language: str = "English",
-    aspect_ratio: Aspect = "16:9",
-    duration_s: int = 16,
-    exact_labels: list[str] | None = None,
-) -> str:
-    """Build the opt-in image→explainer-video plan: object motion + one-by-one text highlights."""
-    return compose_animation_prompt(topic, key_points, audience, language, aspect_ratio, duration_s, exact_labels)
 
 
-@mcp.tool()
-def animate_visual(
-    image_path: str,
-    output_path: str,
-    scenes_json: str,
-    per_scene_s: float = 3.6,
-) -> str:
-    """Render an approved still into an explainer video with real object motion.
-
-    scenes_json is a JSON list of 1-8 objects: label + caption (caption MUST start with its exact label - only that one caption shows, only in its scene), bbox [x0,y0,x1,y1] in 0-1000 coords,
-    motion (hub_glow|wind|electricity|pulse), optional hub [x,y] for hub_glow. 3D viewing: push-in onto the bbox (fully visible) + few-px sway. NO rotation of the image.
-    Needs ffmpeg + Pillow. Use this instead of Ken-Burns zoom-only.
-    """
-    import json as _json
-    from prismforge_mcp.animate import render_animation, validate_scenes
-    scenes = _json.loads(scenes_json)
-    validate_scenes(scenes)
-    out = render_animation(image_path, output_path, scenes, per_scene_s=per_scene_s)
-    return str(out)
 
 
 @mcp.tool()

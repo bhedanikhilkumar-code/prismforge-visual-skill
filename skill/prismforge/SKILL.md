@@ -54,33 +54,10 @@ Build a self-contained prompt that specifies:
 
 Use the MCP tool `compose_visual_prompt` to format a prompt if connected. Use `render_visual` only when the user or agent has configured the optional image service; otherwise use the agent's available image-generation tool. Never claim an image was generated unless a render actually returned.
 
-## From still image to explainer video (opt-in)
+## Photo only — no video (v1.0.8)
 
-Do NOT auto-animate. Finish the still image first, show it, and only animate after the user says yes (e.g. "is image ko video me convert karo").
-
-DEMO RULE (locked): every demo / final delivery shows the approved still image FULL QUALITY together with the animation — never video alone. Always attach both: original still + rendered video.
-
-When confirmed, turn the still into a short explainer video with the deterministic renderer — NOT a zoom-only slideshow:
-
-1. **NO ROTATION (locked, v1.0.7):** the still image must NEVER turn, tilt, warp or blur. No crop turning, no hub-disc turning, no perspective warp. The image stays upright and in its original orientation for the whole video. Any motion that turns the picture is a failed render — delete it and re-render.
-
-2. **3D viewing (locked, v1.0.7):** the viewer must feel depth without the picture turning: a slow push-in onto the part being explained, a gentle side sway of a few pixels, and a depth-layer effect where overlays (wind arrows, electricity dots, glow sweep) travel at a different speed from the camera. The highlight ring carries a drop shadow so the part pops out of the background. This push + sway + layered motion is the 3D viewing; turning the image is not.
-
-3. **Zoom lands on the part being explained (locked):** each scene zooms so its target is FULLY visible, centred, with margin, and clear of the bottom caption bar. At the end of the push the part fills the frame and is easy to read — not a tiny corner of a wide shot, not clipped at an edge.
-
-4. **Caption = exactly what is in view (locked):** exactly ONE caption on screen at a time. The text names the exact part the zoom is on and nothing else. The next text appears ONLY when its own scene starts — never early, never two together, never a leftover from the last scene. Every caption starts with its exact label (e.g. "Gearbox — ..."), and the ring, spotlight and motion sit on that same part at its zoomed position. If the text says Gearbox, the view must be on the Gearbox.
-
-5. **Mandatory layered motion every scene:** at least one of wind arrows / electricity dots along the real physical lines / glow sweep across the part / pulse ring — travelling at a different speed from the camera (parallax). Ken-Burns-only or a static zoomed still is FORBIDDEN and counts as a failed render. Motion overlays stay INSIDE the highlighted area and ON the actual power lines / part in the image — never floating over sky, labels or other parts.
-
-6. **One-by-one explanation:** 3–8 scenes, ~3–4 s each, bottom-third caption bar with step dots + progress bar. Order follows real flow: input → conversion → output endpoint.
-
-7. **Tooling:** call MCP `animate_visual` with `scenes_json` (label + caption + bbox 0–1000 + motion + hub). It renders 1920×1080 30fps via Pillow+ffmpeg. If MCP is unavailable, run the same `prismforge_mcp/animate.py` directly — do NOT fall back to zoompan + static top captions.
-
-8. **QA gate (frame-by-frame, mandatory):** extract a frame from the middle of EVERY scene and check: (a) image upright, zero turning/tilt; (b) zoomed part fully visible, centred, not clipped; (c) caption names exactly that part and no other caption text shows; (d) ring on the correct part; (e) layered motion visible (arrows/dots/sweep/pulse + sway); (f) no black corners, no invented parts. Fix and re-render on any failure. Never deliver a video that has not passed this gate.
-
-9. **Pacing:** 12–20 s total, 16:9. End on the output endpoint (houses lit / grid). No watermark, no sparkles.
+Video generation was removed in v1.0.8. This skill makes still images only: do not offer, plan or render explainer videos, animations, image-to-video conversions or motion effects. If a user asks for a video, make the still image instead and say that PrismForge is photo-only.
 
 ## Finish
-
 
 Inspect the generated image for legibility, correct parts, relationships, colours and labels. Check two realism gates before delivering: (1) does it look like industrial photography / a real machine, not a cartoon or glossy AI sticker? (2) is every output/delivery path a clean physical line to a believable endpoint — no blob-cable, no sparkles? If either gate fails, revise the prompt with the exclusion and regenerate. Deliver the image in the requested format with a short title or caption; state uncertainty only when it affects use. Do not promise viral reach, exact 3D reconstruction or perfect text rendering.
