@@ -14,9 +14,21 @@ Use this skill to turn a topic into a striking visual without sacrificing what i
 3. Reuse the user's requested subject, language, audience, aspect ratio and visual style. If something minor is missing, make a reasonable labelled assumption and proceed. Ask only when a missing choice would change the meaning or make the visual unusable.
 4. Give the composition a clear visual hierarchy: one focal subject; supporting components; a small number of high-contrast callouts for the main points; generous breathing room. Prefer a dramatic but legible studio-lit 3D render, rich colour grading, crisp materials and controlled glow over clutter or random neon.
 
+## Realism first — never AI-looking
+
+- Demand photo realism in every render: realistic physical materials (brushed metal, copper, glass, painted steel, concrete, fabric), real-world seams, bolts and surface imperfection, physically plausible lighting and shadows, natural colour grading at golden-hour / studio light.
+- Explicitly exclude the cheap AI look: no cartoon sticker art, no glossy plastic toy look, no flat generic 3D clay render, no over-saturated neon glow, no fake sparkles/lightning/bokeh clutter.
+- Use colour coding with richness, not flatness. High colour grading means cinematic teal-orange grade, vivid but believable. If it looks like a cartoon icon pack instead of industrial engineering photography, regenerate.
+
 ## Colour with a purpose
 
 Assign each important category a stable, high-contrast colour and keep it consistent throughout one image. State the mapping in the prompt (for example: blue = cladding, amber = light path; red = oxidation/anode, blue = reduction/cathode). Select colours that remain distinguishable against the background and for colour-vision differences; pair colour with labels, shape, line style or symbols so colour is never the only cue. Use warm highlights for energy, flow or the active step only when that interpretation fits the topic. Avoid colouring everything equally brightly.
+
+## Outputs and delivery paths must be drawn cleanly
+
+- Any output, flow or delivery — electricity output, energy to grid, heat, water, data, product — must be drawn as neat real-world infrastructure: thin overhead power lines on poles to houses/substation, pipes, channels, ducts, handover marks. One clean reading path from source to endpoint.
+- NEVER draw a messy glowing green cartoon cable blob, scribbled laser line, sparkle shower or lightning explosion to represent output/energy. That is the #1 realism failure. If nothing physical exists for the output, show a short clean arrow to a clearly labelled endpoint object (houses, grid pylon, lamp, factory) with thin minimal lines — not glitter.
+- Wind (or any invisible flow) is only a soft translucent blue ribbon/arrow field behind the subject. Output paths are thin dark/thin realistic lines, kept apart from flow arrows. Labels must sit next to the physical thing they name.
 
 ## Protect meaning and readability
 
@@ -34,7 +46,8 @@ Build a self-contained prompt that specifies:
 - **Factual anchors:** only source-supported parts and how they relate.
 - **Composition:** central object/view, camera angle, cutaway or sequence, background and empty space for labels.
 - **Colour key:** each colour and the category it means.
-- **Finish:** polished 3D materials, controlled cinematic lighting, strong value contrast, crisp focus and readable callout styling.
+- **Finish:** photorealistic 3D materials (metal, glass, copper where relevant), credible cinematic lighting, strong value contrast, crisp focus and readable callout styling. Name exclusions explicitly: NOT cartoon, NOT clay render, NOT glossy AI plastic; NO sparkles, NO lightning, NO messy glowing cable.
+- **Output/delivery geometry:** for any energy/material/data output, state the exact neat physical form — e.g. "electricity output as thin overhead power lines on wooden poles running to 2–3 small houses at bottom-right, clean and minimal" — and what NOT to draw.
 - **Text:** exact short labels, requested language, and explicit instruction not to add other text; or blank callout areas for later typesetting.
 - **Output:** orientation/aspect ratio and any accessibility needs.
 - **Exclusions:** no extra parts, inaccurate arrows/equations, clutter, watermark, unrelated icons or decorative text.
@@ -43,4 +56,4 @@ Use the MCP tool `compose_visual_prompt` to format a prompt if connected. Use `r
 
 ## Finish
 
-Inspect the generated image for legibility, correct parts, relationships, colours and labels. If a meaningful error is present, revise and regenerate. Deliver the image in the requested format with a short title or caption; state uncertainty only when it affects use. Do not promise viral reach, exact 3D reconstruction or perfect text rendering.
+Inspect the generated image for legibility, correct parts, relationships, colours and labels. Check two realism gates before delivering: (1) does it look like industrial photography / a real machine, not a cartoon or glossy AI sticker? (2) is every output/delivery path a clean physical line to a believable endpoint — no blob-cable, no sparkles? If either gate fails, revise the prompt with the exclusion and regenerate. Deliver the image in the requested format with a short title or caption; state uncertainty only when it affects use. Do not promise viral reach, exact 3D reconstruction or perfect text rendering.

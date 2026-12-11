@@ -55,7 +55,8 @@ def compose_prompt(
         f"Create a {format.strip()} about: {topic}.",
         f"Viewer: {audience.strip() or 'general audience'}. Output language: {language.strip() or 'English'}.",
         f"Canvas: {aspect_ratio}. Make one clear focal subject, a useful camera angle, generous negative space, and a readable visual hierarchy.",
-        "Visual direction: polished dimensional 3D illustration, richly but deliberately colour-graded, realistic materials, crisp focal detail, controlled studio/cinematic lighting, strong contrast, clean purposeful callouts. Make it beautiful and memorable without clutter.",
+        "Visual direction: photorealistic cinematic 3D cutaway with rich cinematic colour grading (teal-orange grade), believable industrial materials (brushed metal, copper, glass, painted steel), physically plausible lighting and shadows, crisp focal detail. Beautiful but real-world — never cartoon, never clay-render, never glossy AI-plastic.",
+        "Output/delivery rule: any energy, electricity, material or data output must be drawn as a neat physical line/path to a believable endpoint (thin overhead power lines on poles to houses, pipes, ducts). NEVER a messy glowing green cable blob, sparkles, lightning or glitter shower. Spell out the exact physical form in the prompt.",
         f"Colour coding: {color_mapping.strip() or 'Use a small, consistent high-contrast palette.'}",
         "Factual accuracy comes first. Show only the supplied facts and relationships. Keep component placement, sequence, labels, equations, units and arrow directions faithful. Do not invent facts or add decorative scientific symbols.",
     ]
@@ -67,7 +68,7 @@ def compose_prompt(
         sections.append("Use only these short, exact labels (spell them exactly; add no other text):\n" + "\n".join(f"- {x}" for x in labels))
     else:
         sections.append("Use minimal text. If exact small labels cannot be rendered reliably, leave clean empty callout panels for accurate labels to be added afterward.")
-    sections.append("Exclude: misspelled/gibberish text, watermarks, logos, unrelated objects, crowded panels, ambiguous arrows, inaccurate mechanisms, low contrast, excessive glow, or tiny unreadable type.")
+    sections.append("Exclude: cartoon sticker look, clay render, glossy AI plastic, misspelled/gibberish text, watermarks, logos, unrelated objects, crowded panels, ambiguous arrows, inaccurate mechanisms, low contrast, excessive glow, messy glowing cable blobs, sparkles, lightning effects, or tiny unreadable type.")
     return "\n\n".join(sections)
 
 
