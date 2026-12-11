@@ -113,7 +113,7 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
         "-movflags", "+faststart", str(output_path),
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    elec_path = [(1000, 815), (1450, 765), (1890, 715)]
+    elec_path = [(1350, 925), (1620, 905), (1900, 885)]
     try:
         for si, scene in enumerate(scenes):
             bbox = _bbox_px(scene["bbox"])
@@ -121,7 +121,7 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
             caption = scene["caption"]
             for fi in range(per):
                 t01 = fi / max(1, per - 1)
-                zoom = 1.0 + 0.10 * t01
+                zoom = 1.0 + 0.06 * t01
                 cx = (bbox[0] + bbox[2]) // 2
                 cy = (bbox[1] + bbox[3]) // 2
                 cw, ch = int(W / zoom), int(H / zoom)
@@ -138,9 +138,20 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
                     return (a[0], a[1], c[0], c[1])
 
                 fb = mbbox(bbox)
+                # Clip the transformed highlight to the frame: edge bboxes (Wind In at x=0,
+                # Electricity at x=1000) can map just outside after the push-in pan.
+                # Without this the ring is truncated and the bright-restore paste can write
+                # black bars (paste at negative coords / crop padded with black).
+                fb = (
+                    max(0, min(W, fb[0])),
+                    max(0, min(H, fb[1])),
+                    max(0, min(W, fb[2])),
+                    max(0, min(H, fb[3])),
+                )
 
                 if motion == "rotor_spin" and scene.get("hub"):
-                    hx, hy = [int(v / 1000 * W) for v in scene["hub"]]
+                    hx = int(scene["hub"][0] / 1000 * W)
+                    hy = int(scene["hub"][1] / 1000 * H)
                     hx, hy = mpt(hx, hy)
                     r = 100
                     box = (max(0, hx - r), max(0, hy - r), min(W, hx + r), min(H, hy + r))
@@ -171,11 +182,18 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
                 draw.rounded_rectangle((hx0 - pad - 6, hy0 - pad - 6, hx1 + pad + 6, hy1 + pad + 6), radius=22, outline=(255, 255, 255, 140), width=2)
 
                 if motion == "wind":
-                    for k in range(9):
-                        sx, sy = mpt(40 + k * 30, 160 + k * 60)
-                        off = int(((fi * 18 + k * 220) % (W + 400)) - 200)
-                        draw.line([(off, sy), (off + 220, sy - 10)], fill=(120, 200, 255, 160), width=10)
-                        draw.polygon([(off + 220, sy - 10), (off + 190, sy - 22), (off + 190, sy + 2)], fill=(120, 200, 255, 180))
+                    # Wind streaks stay inside the highlighted wind area (never fly over the nacelle).
+                    wx0, wy0, wx1, wy1 = fb
+                    span_x = max(240, wx1 - wx0)
+                    span_y = max(120, wy1 - wy0)
+                    for k in range(7):
+                        yy = int(wy0 + 40 + (span_y - 80) * (k / 6) if span_y > 80 else wy0 + 20)
+                        # Streak stays fully inside the highlight: off in [wx0, wx1 - 160],
+                        # so arrowheads never cross onto the hub/blades.
+                        usable = max(1, span_x - 160)
+                        off = int(wx0 + (fi * 18 + k * (usable // 3)) % usable)
+                        draw.line([(off, yy), (off + 160, yy - 8)], fill=(120, 200, 255, 160), width=10)
+                        draw.polygon([(off + 160, yy - 8), (off + 132, yy - 20), (off + 132, yy + 4)], fill=(120, 200, 255, 180))
                 elif motion == "electricity":
                     pts = [mpt(px, py) for px, py in elec_path]
                     for k in range(14):
@@ -217,8 +235,8 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
 # Wind Turbine defaults (matching assets/examples/Wind_Turbine_3D.webp)
 WIND_TURBINE_SCENES = [
     {"label": "Wind In", "caption": "Wind In \u2014 air pushes the blades", "bbox": [0, 120, 210, 560], "motion": "wind"},
-    {"label": "Rotor Blades", "caption": "Rotor Blades \u2014 hub spins the shaft", "bbox": [60, 0, 380, 700], "motion": "rotor_spin", "hub": [200, 250]},
-    {"label": "Gearbox", "caption": "Gearbox \u2014 converts slow spin to fast spin", "bbox": [400, 280, 600, 520], "motion": "pulse"},
-    {"label": "Generator", "caption": "Generator \u2014 turns rotation into electricity", "bbox": [590, 260, 790, 480], "motion": "pulse"},
-    {"label": "Electricity Output to Grid", "caption": "Electricity Output to Grid \u2014 lines carry power to homes", "bbox": [680, 620, 1000, 880], "motion": "electricity"},
+    {"label": "Rotor Blades", "caption": "Rotor Blades \u2014 hub spins the shaft", "bbox": [30, 0, 360, 640], "motion": "rotor_spin", "hub": [175, 230]},
+    {"label": "Gearbox", "caption": "Gearbox \u2014 converts slow spin to fast spin", "bbox": [380, 150, 600, 420], "motion": "pulse"},
+    {"label": "Generator", "caption": "Generator \u2014 turns rotation into electricity", "bbox": [610, 190, 820, 430], "motion": "pulse"},
+    {"label": "Electricity Output to Grid", "caption": "Electricity Output to Grid \u2014 lines carry power to homes", "bbox": [690, 630, 1000, 860], "motion": "electricity"},
 ]

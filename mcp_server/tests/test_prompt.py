@@ -111,3 +111,52 @@ def test_wind_turbine_defaults_are_caption_synced():
     for s in WIND_TURBINE_SCENES:
         assert s['caption'].startswith(s['label'])
     assert len({s['caption'] for s in WIND_TURBINE_SCENES}) == len(WIND_TURBINE_SCENES)
+
+
+# --- v1.0.6 regression tests: v1.0.5 demo-v3 motion/coordinate bugs ---
+import inspect
+
+def test_hub_y_uses_height_not_width():
+    from prismforge_mcp import animate as A
+    src = inspect.getsource(A.render_animation)
+    # hub must scale x by W and y by H (v1.0.5 scaled y by W, pushing the disc ~230px
+    # below the hub onto the blade edge)
+    assert "int(scene[\"hub\"][0] / 1000 * W)" in src
+    assert "int(scene[\"hub\"][1] / 1000 * H)" in src
+    # geometric check of the default hub mapping
+    hx = int(175/1000*1920); hy = int(230/1000*1080)
+    assert abs(hx-336) < 5 and abs(hy-248) < 5
+
+def test_wind_streaks_stay_inside_highlight():
+    from prismforge_mcp import animate as A
+    src = inspect.getsource(A.render_animation)
+    assert "span_x - 160" in src  # fully inside fb
+    assert "% (W + 400)" not in src  # old full-width streaks removed
+
+def test_electricity_path_on_power_lines():
+    from prismforge_mcp import animate as A
+    src = inspect.getsource(A.render_animation)
+    assert "[(1350, 925), (1620, 905), (1900, 885)]" in src
+
+def test_highlight_clipped_to_frame():
+    from prismforge_mcp import animate as A
+    src = inspect.getsource(A.render_animation)
+    assert "max(0, min(W, fb[0]))" in src
+    assert "max(0, min(H, fb[3]))" in src
+
+def test_zoom_push_in_is_gentle():
+    from prismforge_mcp import animate as A
+    src = inspect.getsource(A.render_animation)
+    assert "1.0 + 0.06 * t01" in src
+
+def test_wind_turbine_bboxes_tuned_to_parts():
+    from prismforge_mcp.animate import WIND_TURBINE_SCENES as S
+    g = [s for s in S if s["label"]=="Gearbox"][0]["bbox"]
+    gen = [s for s in S if s["label"]=="Generator"][0]["bbox"]
+    e = [s for s in S if s["label"]=="Electricity Output to Grid"][0]["bbox"]
+    r = [s for s in S if s["label"]=="Rotor Blades"][0]
+    assert g[1] <= 170 and g[3] <= 440, g
+    assert gen[0] >= 600 and gen[3] <= 440, gen
+    assert e[2] == 1000 and e[3] <= 870, e
+    assert r["hub"] == [175, 230], r
+

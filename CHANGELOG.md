@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.6 — 2026-12-12
+
+- Motion/coordinate bug fixes from the v3 demo QA (keeps the v1.0.5 caption-text sync: only the current step's caption shows, next text only when its step starts, caption starts with its exact label).
+- Hub disc: corrected y-scaling (y by height, not width), so the rotor_spin disc rotates on the hub instead of as a circular cut on the blade/sky edge.
+- Wind streaks now stay inside the highlighted wind area; they no longer fly across the nacelle/gearbox/generator.
+- Electricity dots now run along the measured overhead power lines to the poles; no more floating horizontal dot-line over sky and labels. Bboxes for Gearbox/Generator/Rotor/Electricity retuned to the measured parts in the 16:9 base.
+- Highlight is clipped to the frame after the zoom transform and the push-in is gentler (6%), so the ring is never truncated and no black bars appear at edges. Regression tests added for hub scaling, wind containment, power-line path, frame clipping and bbox tuning.
+
+
 ## 1.0.5 — 2026-12-11
 
 - Caption-text sync fix: each scene has an exact label, caption must start with it, only the current scene caption shows only during that scene, next point text appears only at its own scene. Ring/spotlight/motion now use zoom-transformed bbox coords so highlight, moving part and text stay on the same part.
