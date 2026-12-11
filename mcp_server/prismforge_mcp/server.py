@@ -218,8 +218,8 @@ def animate_visual(
 ) -> str:
     """Render an approved still into an explainer video with real object motion.
 
-    scenes_json is a JSON list of 1-8 objects: caption, bbox [x0,y0,x1,y1] in 0-1000 coords,
-    motion (rotor_spin|wind|electricity|pulse), optional hub [x,y] for rotor_spin.
+    scenes_json is a JSON list of 1-8 objects: label + caption (caption MUST start with its exact label - caption-text sync), bbox [x0,y0,x1,y1] in 0-1000 coords,
+    motion (rotor_spin|wind|electricity|pulse), optional hub [x,y] for rotor_spin. Only one caption shows at a time.
     Needs ffmpeg + Pillow. Use this instead of Ken-Burns zoom-only.
     """
     import json as _json

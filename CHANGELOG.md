@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 — 2026-12-11
+
+- Caption-text sync fix: each scene has an exact label, caption must start with it, only the current scene caption shows only during that scene, next point text appears only at its own scene. Ring/spotlight/motion now use zoom-transformed bbox coords so highlight, moving part and text stay on the same part.
+- Wind Turbine demo rebuilt as v3 with 5 synced steps.
+
 ## 1.0.4 — 2026-12-11
 
 - Fix animation: real object-motion renderer (`animate_visual`) with rotor_spin/wind/electricity/pulse, spotlight dim + pulsing ring, bottom-third captions. Ken-Burns/zoom-only forbidden.

@@ -33,7 +33,7 @@ After an image is approved, the agent can turn it into a short explainer video *
 
 ## Use the skill with any agent
 
-1. Download `prismforge-skill-v1.0.4.zip` from the [latest skill ZIP](https://github.com/bhedanikhilkumar-code/prismforge-visual-skill/releases/latest/download/prismforge-skill-v1.0.4.zip) and unzip it. It contains a `prismforge/SKILL.md` folder.
+1. Download `prismforge-skill-v1.0.5.zip` from the [latest skill ZIP](https://github.com/bhedanikhilkumar-code/prismforge-visual-skill/releases/latest/download/prismforge-skill-v1.0.5.zip) and unzip it. It contains a `prismforge/SKILL.md` folder.
 2. Install that `prismforge` folder in your agent's skills directory. If your agent has no standard skill folder, attach or open `SKILL.md` as project instructions and ask the agent to follow it.
 3. Give your agent a topic, the key facts to show, who the image is for, and the format. For example:
 

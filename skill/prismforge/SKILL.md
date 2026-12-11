@@ -62,9 +62,9 @@ DEMO RULE (locked): every demo / final delivery shows the approved still image F
 
 When confirmed, turn the still into a short explainer video with the deterministic renderer — NOT a zoom-only slideshow:
 1. **Mandatory object motion:** one restrained camera push-in per scene + physics-true part motion in EVERY scene: rotor_spin (hub disc rotates), wind streaks, electricity dots along power lines, or pulse glow. At least one of these per scene; Ken-Burns-only / zoompan-only is FORBIDDEN and counts as a failed render.
-2. **Spotlight sync:** inactive parts dim, active part stays bright with a pulsing highlight ring exactly while its caption shows.
+2. **Spotlight + caption-text sync:** inactive parts dim, active part stays bright with a pulsing highlight ring exactly while its caption shows. STRICT: every scene has an exact label; its caption MUST start with that label; only that one caption is visible, only during that scene; the next point text appears only when its own scene starts. Ring, spotlight and motion must be drawn at the zoom-transformed coordinates of the same bbox, so text, ring and moving part stay on the same part of the machine. Never show two captions together, never show a later point early, never let the highlight drift from the explained part.
 3. **One-by-one explanation:** 3–8 scenes, ~3–4 s each, bottom-third caption bar with step dots + progress bar. Order follows real flow: input → conversion → output endpoint.
-4. **Tooling:** call MCP `animate_visual` with `scenes_json` (caption + bbox 0–1000 + motion + hub). It renders 1920×1080 30fps via Pillow+ffmpeg. If MCP is unavailable, run the same `prismforge_mcp/animate.py` directly — do NOT fall back to zoompan + static top captions.
+4. **Tooling:** call MCP `animate_visual` with `scenes_json` (label + caption + bbox 0–1000 + motion + hub). It renders 1920×1080 30fps via Pillow+ffmpeg. If MCP is unavailable, run the same `prismforge_mcp/animate.py` directly — do NOT fall back to zoompan + static top captions.
 5. **QA gate:** extract frames mid-scene and check: caption bar bottom-third, ring on correct part, motion visible (spin / streaks / dots), no black corners, no invented parts. Fix and re-render on failure.
 6. **Pacing:** 12–20 s total, 16:9. End on the output endpoint (houses lit / grid). No watermark, no sparkles.
 

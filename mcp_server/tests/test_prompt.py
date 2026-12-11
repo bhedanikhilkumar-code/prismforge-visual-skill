@@ -88,3 +88,26 @@ def test_wind_turbine_defaults_cover_flow():
     validate_scenes(WIND_TURBINE_SCENES)
     motions = [s["motion"] for s in WIND_TURBINE_SCENES]
     assert "rotor_spin" in motions and "electricity" in motions and "wind" in motions
+
+
+def test_validate_scenes_requires_caption_text_sync():
+    from prismforge_mcp.animate import validate_scenes
+    with pytest.raises(ValueError, match='label'):
+        validate_scenes([{'label': 'Gearbox', 'caption': 'Random text', 'bbox': [0, 0, 100, 100]}])
+    with pytest.raises(ValueError, match='label'):
+        validate_scenes([{'caption': 'Gearbox - x', 'bbox': [0, 0, 100, 100]}])
+    with pytest.raises(ValueError, match='duplicate'):
+        validate_scenes([
+            {'label': 'A', 'caption': 'A - one', 'bbox': [0, 0, 100, 100]},
+            {'label': 'A', 'caption': 'A - two', 'bbox': [100, 0, 200, 100]},
+        ])
+
+
+def test_wind_turbine_defaults_are_caption_synced():
+    from prismforge_mcp.animate import WIND_TURBINE_SCENES, validate_scenes
+    validate_scenes(WIND_TURBINE_SCENES)
+    expected = ['Wind In', 'Rotor Blades', 'Gearbox', 'Generator', 'Electricity Output to Grid']
+    assert [s['label'] for s in WIND_TURBINE_SCENES] == expected
+    for s in WIND_TURBINE_SCENES:
+        assert s['caption'].startswith(s['label'])
+    assert len({s['caption'] for s in WIND_TURBINE_SCENES}) == len(WIND_TURBINE_SCENES)
