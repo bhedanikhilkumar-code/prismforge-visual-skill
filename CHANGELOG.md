@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.7 — 2026-12-12
+
+- Rotation removed everywhere: the still image never turns/tilts/warps/blurs. `rotor_spin` motion is rejected; Rotor Blades now use a glow sweep + hub sway (translation only).
+- 3D viewing added: slow push-in onto the part being explained + gentle few-px side sway + depth-layer overlays (wind/dots/sweep move at a different speed) + drop-shadow highlight ring.
+- Zoom lands on the part: each scene zooms so the target is fully visible, centred and clear of the caption bar (up to 2.2x, was 1.06x).
+- Caption sync locked harder: exactly one caption at a time, it names exactly the zoomed part and starts with its exact label; next text only when its scene starts. Frame-by-frame QA gate made mandatory in SKILL.md.
+
+
 ## 1.0.6 — 2026-12-12
 
 - Motion/coordinate bug fixes from the v3 demo QA (keeps the v1.0.5 caption-text sync: only the current step's caption shows, next text only when its step starts, caption starts with its exact label).

@@ -1,13 +1,18 @@
-"""Deterministic still -> explainer video renderer for PrismForge.
+"""Deterministic still -> explainer video renderer for PrismForge v1.0.7.
 
-Renders frame-by-frame with Pillow and pipes raw frames to ffmpeg.
-Features (Professor-of-How style, NOT Ken-Burns only):
-- focus crop / slow push-in per scene
-- spotlight dim + pulsing highlight ring synced to caption
-- part motion: rotor_spin (rotates hub crop), wind streaks, electron dots, glow pulse
-- bottom-third captions: STRICT SYNC - only the current scene caption is visible,
-  only during its own scene; it starts with the scene exact label, and the ring /
-  spotlight / motion are drawn at the zoom-transformed coordinates of the same bbox.
+Rules locked for v1.0.7:
+- NO turning of the image at all: no crop turning, no tilt, no warp, no blur.
+  The still image stays upright and untouched in orientation.
+- 3D viewing: slow push-in toward the part being explained + gentle side
+  sway (few pixels) + depth-layer motion. Overlays (wind arrows, power dots,
+  glow sweep) travel at a different speed from the camera, so foreground
+  and background feel layered. The highlight ring has a drop shadow for depth.
+- Zoom lands ON the part: every scene zooms so the target bbox is fully
+  visible, centred, with margin, and clear of the caption bar.
+- Caption-text sync (exclusive): only the current scene caption is drawn,
+  only during that scene. It starts with its exact label. The next text
+  appears only when its own scene starts. Ring + motion sit exactly on the
+  zoom-transformed bbox of that same part.
 """
 
 from __future__ import annotations
@@ -18,6 +23,13 @@ from pathlib import Path
 
 W, H = 1920, 1080
 FPS = 30
+MAX_DRIFT_X = 10
+MAX_DRIFT_Y = 4
+MARGIN_X = 60
+MARGIN_TOP = 40
+CAPTION_BAR = 150
+MARGIN_BOTTOM = CAPTION_BAR + 30
+MAX_ZOOM = 2.2
 
 _IMG = None
 
@@ -59,12 +71,11 @@ def _to_16x9(im):
 
 
 def validate_scenes(scenes):
-    """Strict caption-text sync validation.
+    """Strict caption-text sync + no-turning validation.
 
-    Each scene must have an exact label. Its caption must start with that
-    label so what is explained and what the text says can never drift apart.
-    Labels and captions must be unique: only one explanation may show at a time,
-    and the next scene text appears only when that scene starts.
+    Each scene needs an exact label; its caption must start with that label.
+    Labels/captions unique -> exactly one explanation visible at a time.
+    rotor_spin is rejected: turning the image is forbidden in v1.0.7.
     """
     if not scenes or len(scenes) > 8:
         raise ValueError("provide 1 to 8 scenes")
@@ -87,6 +98,8 @@ def validate_scenes(scenes):
             raise ValueError(f"duplicate caption {caption!r}: one explanation at a time")
         labels.append(label)
         captions.append(caption)
+        if s.get("motion") == "rotor_spin":
+            raise ValueError("rotor_spin removed in v1.0.7: no-turning rule, use hub_glow")
         b = s.get("bbox")
         if not b or len(b) != 4:
             raise ValueError("each scene needs bbox [x0,y0,x1,y1] in 0-1000 coords")
@@ -98,6 +111,67 @@ def validate_scenes(scenes):
 def _bbox_px(bbox):
     x0, y0, x1, y1 = bbox
     return (int(x0 / 1000 * W), int(y0 / 1000 * H), int(x1 / 1000 * W), int(y1 / 1000 * H))
+
+
+def _zoom_target(bbox):
+    """Zoom that makes this bbox fully visible with margin, capped."""
+    bw = max(1, bbox[2] - bbox[0])
+    bh = max(1, bbox[3] - bbox[1])
+    avail_w = W - 2 * MARGIN_X
+    avail_h = H - MARGIN_TOP - MARGIN_BOTTOM
+    return max(1.0, min(MAX_ZOOM, avail_w / bw, avail_h / bh))
+
+
+def _camera(bbox, t01):
+    """Push-in camera for one frame. Returns (zoom, x0, y0, cw, ch).
+
+    Pushes from 85% of the target zoom to the full target zoom, with a
+    gentle lateral sway of at most MAX_DRIFT_X / MAX_DRIFT_Y pixels.
+    The crop is clamped so the target bbox stays fully inside the frame
+    with margin and above the caption bar.
+    """
+    cx = (bbox[0] + bbox[2]) // 2
+    cy = (bbox[1] + bbox[3]) // 2
+    target = _zoom_target(bbox)
+    zoom = target * (0.85 + 0.15 * t01)
+    drift_x = int(-MAX_DRIFT_X + 2 * MAX_DRIFT_X * t01)
+    drift_y = int(MAX_DRIFT_Y * math.sin(t01 * math.pi))
+    cw, ch = int(W / zoom), int(H / zoom)
+    x0 = int(cx + drift_x - cw / 2)
+    y0 = int(cy + drift_y - ch / 2)
+    x0 = max(0, min(W - cw, x0))
+    y0 = max(0, min(H - ch, y0))
+    # Guarantee the target stays fully visible: shift crop if needed.
+    # Left/top: target left edge must map >= MARGIN_X
+    need_x0 = bbox[0] - MARGIN_X / zoom
+    need_x1 = bbox[2] + MARGIN_X / zoom
+    if x0 > need_x0:
+        x0 = int(max(0, need_x0))
+    if x0 + cw < need_x1:
+        x0 = int(min(W - cw, need_x1 - cw))
+    need_y0 = bbox[1] - MARGIN_TOP / zoom
+    need_y1 = bbox[3] + MARGIN_BOTTOM / zoom
+    if y0 > need_y0:
+        y0 = int(max(0, need_y0))
+    if y0 + ch < need_y1:
+        y0 = int(min(H - ch, need_y1 - ch))
+    x0 = max(0, min(W - cw, x0))
+    y0 = max(0, min(H - ch, y0))
+    return zoom, x0, y0, cw, ch
+
+
+def _frame_bbox(bbox, x0, y0, cw, ch):
+    """Map bbox through the crop, clipped to the frame."""
+    fx0 = int((bbox[0] - x0) * W / cw)
+    fy0 = int((bbox[1] - y0) * H / ch)
+    fx1 = int((bbox[2] - x0) * W / cw)
+    fy1 = int((bbox[3] - y0) * H / ch)
+    return (
+        max(0, min(W, fx0)),
+        max(0, min(H, fy0)),
+        max(0, min(W, fx1)),
+        max(0, min(H, fy1)),
+    )
 
 
 def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
@@ -121,50 +195,15 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
             caption = scene["caption"]
             for fi in range(per):
                 t01 = fi / max(1, per - 1)
-                zoom = 1.0 + 0.06 * t01
-                cx = (bbox[0] + bbox[2]) // 2
-                cy = (bbox[1] + bbox[3]) // 2
-                cw, ch = int(W / zoom), int(H / zoom)
-                x0 = max(0, min(W - cw, int(cx - cw / 2)))
-                y0 = max(0, min(H - ch, int(cy - ch / 2)))
-                frame = base.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.LANCZOS)
+                zoom, x0, y0, cw, ch = _camera(bbox, t01)
 
                 def mpt(px, py):
                     return (int((px - x0) * W / cw), int((py - y0) * H / ch))
 
-                def mbbox(b):
-                    a = mpt(b[0], b[1])
-                    c = mpt(b[2], b[3])
-                    return (a[0], a[1], c[0], c[1])
+                frame = base.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.LANCZOS)
+                fb = _frame_bbox(bbox, x0, y0, cw, ch)
 
-                fb = mbbox(bbox)
-                # Clip the transformed highlight to the frame: edge bboxes (Wind In at x=0,
-                # Electricity at x=1000) can map just outside after the push-in pan.
-                # Without this the ring is truncated and the bright-restore paste can write
-                # black bars (paste at negative coords / crop padded with black).
-                fb = (
-                    max(0, min(W, fb[0])),
-                    max(0, min(H, fb[1])),
-                    max(0, min(W, fb[2])),
-                    max(0, min(H, fb[3])),
-                )
-
-                if motion == "rotor_spin" and scene.get("hub"):
-                    hx = int(scene["hub"][0] / 1000 * W)
-                    hy = int(scene["hub"][1] / 1000 * H)
-                    hx, hy = mpt(hx, hy)
-                    r = 100
-                    box = (max(0, hx - r), max(0, hy - r), min(W, hx + r), min(H, hy + r))
-                    crop = frame.crop(box).convert("RGBA")
-                    ang = -t01 * 360 * 1.5
-                    rot = crop.rotate(ang, resample=Image.BICUBIC, fillcolor=(0, 0, 0, 0))
-                    mask = Image.new("L", crop.size, 0)
-                    md = ImageDraw.Draw(mask)
-                    md.ellipse((0, 0, crop.size[0], crop.size[1]), fill=255)
-                    frame_rgba_rot = frame.convert("RGBA")
-                    frame_rgba_rot.paste(rot, box, mask)
-                    frame = frame_rgba_rot.convert("RGB")
-
+                # Spotlight: dim everything except the explained part.
                 dim = Image.new("RGBA", (W, H), (0, 0, 0, 120))
                 dd = ImageDraw.Draw(dim, "RGBA")
                 dd.rectangle(fb, fill=(0, 0, 0, 0))
@@ -178,18 +217,19 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
                 lw = int(6 + 4 * pulse)
                 pad = int(10 + 8 * pulse)
                 hx0, hy0, hx1, hy1 = fb
+                # 3D depth: shadow copy offset down-right, then the gold ring.
+                draw.rounded_rectangle((hx0 - pad + 5, hy0 - pad + 6, hx1 + pad + 5, hy1 + pad + 6), radius=18, outline=(0, 0, 0, 160), width=lw)
                 draw.rounded_rectangle((hx0 - pad, hy0 - pad, hx1 + pad, hy1 + pad), radius=18, outline=(255, 215, 0, 255), width=lw)
                 draw.rounded_rectangle((hx0 - pad - 6, hy0 - pad - 6, hx1 + pad + 6, hy1 + pad + 6), radius=22, outline=(255, 255, 255, 140), width=2)
 
                 if motion == "wind":
-                    # Wind streaks stay inside the highlighted wind area (never fly over the nacelle).
+                    # Foreground air layer: arrows slide left->right inside the
+                    # highlight only, faster than the camera sway (parallax).
                     wx0, wy0, wx1, wy1 = fb
                     span_x = max(240, wx1 - wx0)
                     span_y = max(120, wy1 - wy0)
                     for k in range(7):
                         yy = int(wy0 + 40 + (span_y - 80) * (k / 6) if span_y > 80 else wy0 + 20)
-                        # Streak stays fully inside the highlight: off in [wx0, wx1 - 160],
-                        # so arrowheads never cross onto the hub/blades.
                         usable = max(1, span_x - 160)
                         off = int(wx0 + (fi * 18 + k * (usable // 3)) % usable)
                         draw.line([(off, yy), (off + 160, yy - 8)], fill=(120, 200, 255, 160), width=10)
@@ -206,12 +246,28 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
                         r = 7
                         draw.ellipse((px - r, py - r, px + r, py + r), fill=(255, 220, 60, 255))
                         draw.ellipse((px - r * 2, py - r * 2, px + r * 2, py + r * 2), outline=(255, 220, 60, 90), width=2)
+                elif motion == "hub_glow":
+                    # Rotor without turning the image: a light sweep travels
+                    # across the part (translation) and the hub glow sways a
+                    # few px in x/y (parallax). Nothing in the still moves.
+                    sx = int(hx0 + t01 * max(1, hx1 - hx0) - 20)
+                    draw.rectangle((sx, hy0, sx + 40, hy1), fill=(255, 240, 180, 36))
+                    if scene.get("hub"):
+                        hx = int(scene["hub"][0] / 1000 * W)
+                        hy = int(scene["hub"][1] / 1000 * H)
+                        hx, hy = mpt(hx, hy)
+                        sway_x = int(6 * math.sin(t01 * math.pi * 2))
+                        sway_y = int(4 * math.cos(t01 * math.pi * 2))
+                        rr = int(34 + 14 * pulse)
+                        draw.ellipse((hx + sway_x - rr, hy + sway_y - rr, hx + sway_x + rr, hy + sway_y + rr), outline=(255, 215, 0, 200), width=5)
+                        draw.ellipse((hx + sway_x - 10, hy + sway_y - 10, hx + sway_x + 10, hy + sway_y + 10), fill=(255, 240, 180, 255))
                 elif motion == "pulse":
                     ccx, ccy = (hx0 + hx1) // 2, (hy0 + hy1) // 2
                     rr = int(30 + 20 * pulse)
                     draw.ellipse((ccx - rr, ccy - rr, ccx + rr, ccy + rr), outline=(255, 140, 40, 120), width=6)
 
-                bar_h = 150
+                # Caption bar: exactly this scene caption, nothing else.
+                bar_h = CAPTION_BAR
                 draw.rectangle((0, H - bar_h, W, H), fill=(0, 0, 0, 190))
                 prog = (si + t01) / len(scenes)
                 draw.rectangle((0, H - bar_h, W, H - bar_h + 8), fill=(255, 255, 255, 60))
@@ -232,10 +288,9 @@ def render_animation(image_path, output_path, scenes, per_scene_s=3.6, fps=FPS):
     return Path(output_path)
 
 
-# Wind Turbine defaults (matching assets/examples/Wind_Turbine_3D.webp)
 WIND_TURBINE_SCENES = [
     {"label": "Wind In", "caption": "Wind In \u2014 air pushes the blades", "bbox": [0, 120, 210, 560], "motion": "wind"},
-    {"label": "Rotor Blades", "caption": "Rotor Blades \u2014 hub spins the shaft", "bbox": [30, 0, 360, 640], "motion": "rotor_spin", "hub": [175, 230]},
+    {"label": "Rotor Blades", "caption": "Rotor Blades \u2014 hub turns the shaft", "bbox": [30, 0, 360, 640], "motion": "hub_glow", "hub": [175, 230]},
     {"label": "Gearbox", "caption": "Gearbox \u2014 converts slow spin to fast spin", "bbox": [380, 150, 600, 420], "motion": "pulse"},
     {"label": "Generator", "caption": "Generator \u2014 turns rotation into electricity", "bbox": [610, 190, 820, 430], "motion": "pulse"},
     {"label": "Electricity Output to Grid", "caption": "Electricity Output to Grid \u2014 lines carry power to homes", "bbox": [690, 630, 1000, 860], "motion": "electricity"},

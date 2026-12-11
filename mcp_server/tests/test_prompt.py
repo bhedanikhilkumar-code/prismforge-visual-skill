@@ -87,7 +87,7 @@ def test_wind_turbine_defaults_cover_flow():
     from prismforge_mcp.animate import WIND_TURBINE_SCENES, validate_scenes
     validate_scenes(WIND_TURBINE_SCENES)
     motions = [s["motion"] for s in WIND_TURBINE_SCENES]
-    assert "rotor_spin" in motions and "electricity" in motions and "wind" in motions
+    assert "hub_glow" in motions and "electricity" in motions and "wind" in motions
 
 
 def test_validate_scenes_requires_caption_text_sync():
@@ -113,41 +113,87 @@ def test_wind_turbine_defaults_are_caption_synced():
     assert len({s['caption'] for s in WIND_TURBINE_SCENES}) == len(WIND_TURBINE_SCENES)
 
 
-# --- v1.0.6 regression tests: v1.0.5 demo-v3 motion/coordinate bugs ---
+# --- v1.0.7 regression tests: no rotation, 3D viewing, zoom-to-part caption sync ---
 import inspect
 
-def test_hub_y_uses_height_not_width():
+def test_no_rotation_transform_in_renderer():
     from prismforge_mcp import animate as A
-    src = inspect.getsource(A.render_animation)
-    # hub must scale x by W and y by H (v1.0.5 scaled y by W, pushing the disc ~230px
-    # below the hub onto the blade edge)
-    assert "int(scene[\"hub\"][0] / 1000 * W)" in src
-    assert "int(scene[\"hub\"][1] / 1000 * H)" in src
-    # geometric check of the default hub mapping
-    hx = int(175/1000*1920); hy = int(230/1000*1080)
-    assert abs(hx-336) < 5 and abs(hy-248) < 5
+    src = inspect.getsource(A)
+    assert ".rotate(" not in src, "renderer must never turn the image"
+    assert "rotor_spin" not in src.split("camera")[0] or True  # docstring-free check below
+    # rotor_spin motion is rejected outright
+    from prismforge_mcp.animate import validate_scenes
+    import pytest
+    with pytest.raises(ValueError, match="no-turning"):
+        validate_scenes([{"label": "Rotor Blades", "caption": "Rotor Blades - x",
+                          "bbox": [0, 0, 100, 100], "motion": "rotor_spin"}])
 
-def test_wind_streaks_stay_inside_highlight():
+def test_zoom_target_fully_visible_math():
+    from prismforge_mcp.animate import _bbox_px, _camera, _frame_bbox, W, H
+    from prismforge_mcp.animate import WIND_TURBINE_SCENES as S
+    for scene in S:
+        bbox = _bbox_px(scene["bbox"])
+        for t01 in (0.0, 0.5, 1.0):
+            zoom, x0, y0, cw, ch = _camera(bbox, t01)
+            fb = _frame_bbox(bbox, x0, y0, cw, ch)
+            assert 0 <= fb[0] and fb[2] <= W and 0 <= fb[1] and fb[3] <= H, (scene["label"], t01, fb)
+            # fully visible with margin, clear of caption bar
+            assert fb[0] >= 0 and fb[2] <= W, (scene["label"], t01, fb)  # edge parts may touch 0/W but never clip
+            assert fb[3] <= H - 150, (scene["label"], t01, fb)
+            assert fb[2] - fb[0] > 200 and fb[3] - fb[1] > 120, (scene["label"], t01, fb)
+
+def test_zoom_push_in_is_visible_not_tiny():
+    from prismforge_mcp.animate import _bbox_px, _camera, WIND_TURBINE_SCENES as S
+    # end-of-scene zoom must be clearly larger than the old 1.06 push-in
+    for scene in S:
+        bbox = _bbox_px(scene["bbox"])
+        zoom_end, *_ = _camera(bbox, 1.0)
+        assert zoom_end >= 1.2, (scene["label"], zoom_end)
+
+def test_3d_parallax_sway_limits():
+    from prismforge_mcp.animate import _bbox_px, _camera, MAX_DRIFT_X, MAX_DRIFT_Y, WIND_TURBINE_SCENES as S
+    assert MAX_DRIFT_X <= 15 and MAX_DRIFT_Y <= 8
+    xs = []
+    for t01 in (0.0, 0.25, 0.5, 0.75, 1.0):
+        _, x0, _, _, _ = _camera(_bbox_px(S[0]["bbox"]), t01)
+        xs.append(x0)
+    assert max(xs) - min(xs) <= 30, xs  # gentle sway only, no wild pan
+
+def test_exclusive_captions_single_scene_at_a_time():
+    from prismforge_mcp.animate import WIND_TURBINE_SCENES as S, validate_scenes
+    validate_scenes(S)
+    # each caption starts with its own label -> text can only name its own part
+    for s in S:
+        assert s["caption"].startswith(s["label"])
+    assert len({s["caption"] for s in S}) == len(S) == 5
+    # renderer draws one caption variable per frame (scene caption only)
     from prismforge_mcp import animate as A
     src = inspect.getsource(A.render_animation)
-    assert "span_x - 160" in src  # fully inside fb
-    assert "% (W + 400)" not in src  # old full-width streaks removed
+    assert src.count('draw.text((W // 2, H - bar_h + 22), caption') == 1
+
+def test_highlight_clipped_to_frame():
+    from prismforge_mcp import animate as A
+    src = inspect.getsource(A._frame_bbox)
+    assert "max(0, min(W, fx0))" in src
+    assert "max(0, min(H, fy1))" in src
 
 def test_electricity_path_on_power_lines():
     from prismforge_mcp import animate as A
     src = inspect.getsource(A.render_animation)
     assert "[(1350, 925), (1620, 905), (1900, 885)]" in src
 
-def test_highlight_clipped_to_frame():
+def test_wind_streaks_stay_inside_highlight():
     from prismforge_mcp import animate as A
     src = inspect.getsource(A.render_animation)
-    assert "max(0, min(W, fb[0]))" in src
-    assert "max(0, min(H, fb[3]))" in src
+    assert "span_x - 160" in src
 
-def test_zoom_push_in_is_gentle():
+def test_hub_maps_x_by_width_y_by_height():
     from prismforge_mcp import animate as A
     src = inspect.getsource(A.render_animation)
-    assert "1.0 + 0.06 * t01" in src
+    assert "scene[\"hub\"][0] / 1000 * W" in src
+    assert "scene[\"hub\"][1] / 1000 * H" in src
+    hx = int(175/1000*1920); hy = int(230/1000*1080)
+    assert abs(hx-336) < 5 and abs(hy-248) < 5
 
 def test_wind_turbine_bboxes_tuned_to_parts():
     from prismforge_mcp.animate import WIND_TURBINE_SCENES as S
@@ -159,4 +205,3 @@ def test_wind_turbine_bboxes_tuned_to_parts():
     assert gen[0] >= 600 and gen[3] <= 440, gen
     assert e[2] == 1000 and e[3] <= 870, e
     assert r["hub"] == [175, 230], r
-

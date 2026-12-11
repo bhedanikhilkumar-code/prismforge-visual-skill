@@ -21,7 +21,7 @@ Every image follows the same rules: one focal subject, colour = meaning, output 
 
 ### From image to explainer video (opt-in animation)
 
-After an image is approved, the agent can turn it into a short explainer video **only when you say yes**: the object gently moves (slow push-in, part highlight pulse, flow arrows animate), and the explanation text appears one point at a time — like a Professor Of How explainer. Ask for it explicitly, e.g. *"is image ko video me convert karo"*, and the agent uses the animation plan from the skill / `compose_animation_prompt`.
+After an image is approved, the agent can turn it into a short explainer video **only when you say yes**: the object is viewed in 3D with a slow push-in onto each part, gentle sway and layered flow motion — with NO rotation of the image ever — and the explanation text names exactly the part in view, one at a time, and the explanation text appears one point at a time — like a Professor Of How explainer. Ask for it explicitly, e.g. *"is image ko video me convert karo"*, and the agent uses the animation plan from the skill / `compose_animation_prompt`.
 
 
 ## What you get

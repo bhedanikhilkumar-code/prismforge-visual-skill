@@ -104,15 +104,15 @@ def compose_animation_prompt(
     sections = [
         f"Animate the approved PrismForge still about: {topic}. Output: {aspect_ratio}, ~{duration_s}s explainer video.",
         f"Viewer: {audience}. Caption language: {language}. Keep the still image's colour key, labels and technical truth exactly.",
-        "Motion: one restrained cinematic move (slow push-in / gentle orbit) + physics-true part motion (rotor spin, flow-arrow animation, active-part pulse). No cartoon jiggle, no sparkles, no new parts.",
-        "Explanation: highlight points appear ONE BY ONE, bottom-third captions, each ~2.5-3.5s, each point lighting its labelled part exactly when its line appears. Order must follow real flow: input -> mechanism -> conversion -> output endpoint.",
+        "3D viewing (NO rotation): slow push-in onto the exact part being explained + gentle side sway (few px) + depth-layer overlays travelling at a different speed (wind arrows, power dots, glow sweep). The still image itself never turns, tilts, warps or blurs. Zoom lands so the target is fully visible, centred and clear of the caption bar.",
+        "Explanation: exactly ONE caption at a time (ONE BY ONE). The text on screen names the exact part in view and nothing else; the next text appears only when its own scene starts. Each caption starts with its exact label. Order must follow real flow: input -> mechanism -> conversion -> output endpoint.",
         f"Shot budget: {per}s per point. End on the output endpoint with title card held 1.5s.",
     ]
     if points:
         sections.append("One-by-one caption sequence (in order):\n" + "\n".join(f"{i+1}. {x}" for i, x in enumerate(points)))
     if labels:
         sections.append("Labels to light up in order:\n" + "\n".join(f"- {x}" for x in labels))
-    sections.append("MANDATORY renderer: use MCP animate_visual with scenes (caption + bbox + motion) so object motion is real: rotor_spin / wind / electricity / pulse + spotlight + bottom-third captions. Never deliver Ken-Burns zoom-only, never static captions over a zoomed still. Demo must always show the approved still image together with the animation (never video alone). Exclude: auto-play without user consent, invented mechanisms, wrong arrow direction, wall-of-text, watermarks.")
+    sections.append("MANDATORY renderer: use MCP animate_visual with scenes (label + caption + bbox + motion) so motion is real: hub_glow / wind / electricity / pulse + 3D push-in viewing + spotlight + bottom-third captions. ROTATION IS FORBIDDEN: no turning/tilting/warping/blurring the still. Never deliver Ken-Burns zoom-only, never static captions over a zoomed still. Zoom target fully visible; caption names exactly the zoomed part. Demo must always show the approved still image together with the animation (never video alone). Exclude: auto-play without user consent, invented mechanisms, wrong arrow direction, wall-of-text, watermarks.")
     return "\n\n".join(sections)
 
 def safe_output_path(filename: str, output_dir: str, extension: str) -> Path:
@@ -218,8 +218,8 @@ def animate_visual(
 ) -> str:
     """Render an approved still into an explainer video with real object motion.
 
-    scenes_json is a JSON list of 1-8 objects: label + caption (caption MUST start with its exact label - caption-text sync), bbox [x0,y0,x1,y1] in 0-1000 coords,
-    motion (rotor_spin|wind|electricity|pulse), optional hub [x,y] for rotor_spin. Only one caption shows at a time.
+    scenes_json is a JSON list of 1-8 objects: label + caption (caption MUST start with its exact label - only that one caption shows, only in its scene), bbox [x0,y0,x1,y1] in 0-1000 coords,
+    motion (hub_glow|wind|electricity|pulse), optional hub [x,y] for hub_glow. 3D viewing: push-in onto the bbox (fully visible) + few-px sway. NO rotation of the image.
     Needs ffmpeg + Pillow. Use this instead of Ken-Burns zoom-only.
     """
     import json as _json

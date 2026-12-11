@@ -61,12 +61,24 @@ Do NOT auto-animate. Finish the still image first, show it, and only animate aft
 DEMO RULE (locked): every demo / final delivery shows the approved still image FULL QUALITY together with the animation — never video alone. Always attach both: original still + rendered video.
 
 When confirmed, turn the still into a short explainer video with the deterministic renderer — NOT a zoom-only slideshow:
-1. **Mandatory object motion:** one restrained camera push-in per scene + physics-true part motion in EVERY scene: rotor_spin (hub disc rotates), wind streaks, electricity dots along power lines, or pulse glow. At least one of these per scene; Ken-Burns-only / zoompan-only is FORBIDDEN and counts as a failed render.
-2. **Spotlight + caption-text sync:** inactive parts dim, active part stays bright with a pulsing highlight ring exactly while its caption shows. STRICT: every scene has an exact label; its caption MUST start with that label; only that one caption is visible, only during that scene; the next point text appears only when its own scene starts. Ring, spotlight and motion must be drawn at the zoom-transformed coordinates of the same bbox, so text, ring and moving part stay on the same part of the machine. Never show two captions together, never show a later point early, never let the highlight drift from the explained part. Motion overlays must ALSO sit on the part: hub/spinner coordinates scale x by width AND y by height (scaling y by width drops the disc onto a blade — a classic artifact); flow streaks must stay INSIDE the highlighted area (full-frame streaks flying over the nacelle read as a bug); electricity dots must run along the actual physical lines in the image, placed by measuring the base picture — never a floating horizontal line over sky/labels; and the transformed highlight must be clipped to the frame so ring/paste never goes off-screen or writes black bars at edges. Keep the push-in gentle (<=6%) so pan/clamp does not shift bboxes.
-3. **One-by-one explanation:** 3–8 scenes, ~3–4 s each, bottom-third caption bar with step dots + progress bar. Order follows real flow: input → conversion → output endpoint.
-4. **Tooling:** call MCP `animate_visual` with `scenes_json` (label + caption + bbox 0–1000 + motion + hub). It renders 1920×1080 30fps via Pillow+ffmpeg. If MCP is unavailable, run the same `prismforge_mcp/animate.py` directly — do NOT fall back to zoompan + static top captions.
-5. **QA gate:** extract frames mid-scene and check: caption bar bottom-third, ring on correct part, motion visible (spin / streaks / dots), no black corners, no invented parts. Fix and re-render on failure.
-6. **Pacing:** 12–20 s total, 16:9. End on the output endpoint (houses lit / grid). No watermark, no sparkles.
+
+1. **NO ROTATION (locked, v1.0.7):** the still image must NEVER turn, tilt, warp or blur. No crop turning, no hub-disc turning, no perspective warp. The image stays upright and in its original orientation for the whole video. Any motion that turns the picture is a failed render — delete it and re-render.
+
+2. **3D viewing (locked, v1.0.7):** the viewer must feel depth without the picture turning: a slow push-in onto the part being explained, a gentle side sway of a few pixels, and a depth-layer effect where overlays (wind arrows, electricity dots, glow sweep) travel at a different speed from the camera. The highlight ring carries a drop shadow so the part pops out of the background. This push + sway + layered motion is the 3D viewing; turning the image is not.
+
+3. **Zoom lands on the part being explained (locked):** each scene zooms so its target is FULLY visible, centred, with margin, and clear of the bottom caption bar. At the end of the push the part fills the frame and is easy to read — not a tiny corner of a wide shot, not clipped at an edge.
+
+4. **Caption = exactly what is in view (locked):** exactly ONE caption on screen at a time. The text names the exact part the zoom is on and nothing else. The next text appears ONLY when its own scene starts — never early, never two together, never a leftover from the last scene. Every caption starts with its exact label (e.g. "Gearbox — ..."), and the ring, spotlight and motion sit on that same part at its zoomed position. If the text says Gearbox, the view must be on the Gearbox.
+
+5. **Mandatory layered motion every scene:** at least one of wind arrows / electricity dots along the real physical lines / glow sweep across the part / pulse ring — travelling at a different speed from the camera (parallax). Ken-Burns-only or a static zoomed still is FORBIDDEN and counts as a failed render. Motion overlays stay INSIDE the highlighted area and ON the actual power lines / part in the image — never floating over sky, labels or other parts.
+
+6. **One-by-one explanation:** 3–8 scenes, ~3–4 s each, bottom-third caption bar with step dots + progress bar. Order follows real flow: input → conversion → output endpoint.
+
+7. **Tooling:** call MCP `animate_visual` with `scenes_json` (label + caption + bbox 0–1000 + motion + hub). It renders 1920×1080 30fps via Pillow+ffmpeg. If MCP is unavailable, run the same `prismforge_mcp/animate.py` directly — do NOT fall back to zoompan + static top captions.
+
+8. **QA gate (frame-by-frame, mandatory):** extract a frame from the middle of EVERY scene and check: (a) image upright, zero turning/tilt; (b) zoomed part fully visible, centred, not clipped; (c) caption names exactly that part and no other caption text shows; (d) ring on the correct part; (e) layered motion visible (arrows/dots/sweep/pulse + sway); (f) no black corners, no invented parts. Fix and re-render on any failure. Never deliver a video that has not passed this gate.
+
+9. **Pacing:** 12–20 s total, 16:9. End on the output endpoint (houses lit / grid). No watermark, no sparkles.
 
 ## Finish
 

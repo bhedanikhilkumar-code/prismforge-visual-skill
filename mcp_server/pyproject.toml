@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prismforge-mcp"
-version = "1.0.1"
+version = "1.0.7"
 description = "Local MCP tools for vivid, accurate, colour-coded visual prompts and optional image rendering."
 requires-python = ">=3.11"
 license = { text = "MIT" }
